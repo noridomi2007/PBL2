@@ -3,10 +3,6 @@
 
 #include <string>
 
-// Bảng băm tự cài đặt, khóa là chuỗi, giải quyết đụng độ bằng NỐI CHUỖI (mỗi ô là 1 danh sách liên kết).
-//   - Hàm băm: djb2 (h = h * 33 + ký tự, bắt đầu từ 5381), lấy dư theo số ô.
-//   - Tự tăng số ô gấp đôi và băm lại khi hệ số tải (n / cap) vượt 0.75, nên tra cứu luôn ~O(1).
-// Dùng trong dự án: tra hóa đơn theo mã HDxxxxxx, và tìm các hóa đơn của một khách mà không phải quét cả sổ.
 template <typename V>
 class HASHTABLE {
 private:

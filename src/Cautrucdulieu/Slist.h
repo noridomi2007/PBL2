@@ -1,11 +1,7 @@
 #ifndef SLIST_H
 #define SLIST_H
 
-// Danh sách liên kết ĐƠN tự cài đặt: mỗi nút giữ 1 giá trị + 1 con trỏ next (chỉ đi được một chiều).
-//   - push_front: thêm vào ĐẦU danh sách, O(1)  -> phần tử thêm sau cùng đứng đầu (mới nhất trước).
-//   - duyệt từ đầu đến cuối: for (const auto &x : ds) { ... }   (O(n), n = số phần tử)
-// Dùng trong dự án: DoanhThu giữ cho mỗi khách 1 danh sách MÃ HÓA ĐƠN (chỉ lưu mã, không lưu cả hóa đơn);
-// có mã thì tra hóa đơn bằng bảng băm ~O(1).
+
 template <typename T>
 class DSLK_DON {
 private:

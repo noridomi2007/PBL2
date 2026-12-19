@@ -125,6 +125,69 @@ product* Shop::take(int i) const {
 }
 
 
+// =========================================================================
+// TRẢ HÀNG (xem mô tả trong Shop.h)
+// =========================================================================
+KetQuaTraHang Shop::tra_hang(const string& ma_hd, const string& ma_nv_xu_ly, const string& ly_do_vao,
+                             PhieuTra* ra, int* dong_khong_hoan_kho) {
+    if (dong_khong_hoan_kho) *dong_khong_hoan_kho = 0;
+    string nv = cat_khoang_trang(ma_nv_xu_ly), ly_do = cat_khoang_trang(ly_do_vao);
+    if (nv.empty()) return TRA_THIEU_NGUOI_XU_LY;
+    if (co_ky_tu_cam(ly_do)) return TRA_KY_TU_CAM;
+    if (len_utf8(ly_do.c_str()) > RONG_LY_DO) return TRA_LY_DO_QUA_DAI;
+    if (!doanh_thu.dong_cua_hoa_don(ma_hd)) return TRA_KHONG_CO_HOA_DON;
+
+    // ---- Bước 1: gỡ hóa đơn khỏi sổ doanh thu (ghi file). Từ đây bước nào lỗi thì hoàn tác bước trước ----
+    VECTOR<GiaoDich> dong;
+    if (!doanh_thu.go_hoa_don(ma_hd, dong)) return TRA_LOI_GHI_FILE;
+
+    // ---- Bước 2: cộng lại kho ----
+    struct Doi { product* p; string mau, size; int sl; bool bien_the_moi; };
+    VECTOR<Doi> da_doi;
+    int khong_hoan = 0;
+    for (int i = 0; i < dong.size(); i++) {
+        int vt = find(dong[i].idsp);
+        if (vt == -1) { khong_hoan++; continue; }        // sản phẩm đã bị xóa khỏi kho: không cộng lại được
+        product* p = ds[vt];
+        bool moi = (p->tim_variant(dong[i].color, dong[i].size) == -1);   // biến thể đã bị xóa thì tạo lại
+        if (!p->them_variant(dong[i].color, dong[i].size, dong[i].sl)) { khong_hoan++; continue; }
+        Doi d; d.p = p; d.mau = dong[i].color; d.size = dong[i].size; d.sl = dong[i].sl; d.bien_the_moi = moi;
+        da_doi.push_back(d);
+    }
+    auto hoan_kho = [&]() {
+        for (int i = da_doi.size() - 1; i >= 0; i--) {
+            if (da_doi[i].bien_the_moi) da_doi[i].p->xoa_variant(da_doi[i].mau, da_doi[i].size);
+            else da_doi[i].p->tru_kho(da_doi[i].mau, da_doi[i].size, da_doi[i].sl);
+        }
+    };
+    if (!ghi_file(file_hien_tai)) {
+        hoan_kho();
+        doanh_thu.hoan_tac_go();
+        return TRA_LOI_GHI_FILE;
+    }
+
+    // ---- Bước 3: ghi nhật ký trả hàng (file riêng) ----
+    PhieuTra phieu;
+    phieu.ma_hd = ma_hd;
+    phieu.ma_kh = dong.empty() ? string() : dong[0].ma_kh;
+    phieu.ma_nv = nv;
+    phieu.thoi_gian_tra = static_cast<long long>(time(nullptr));
+    phieu.ly_do = ly_do;
+    phieu.dong = dong;
+    if (!nhat_ky_tra.them(phieu)) {
+        hoan_kho();
+        ghi_file(file_hien_tai);
+        doanh_thu.hoan_tac_go();
+        return TRA_LOI_GHI_FILE;
+    }
+
+    doanh_thu.chot_go();
+    doanh_thu.ghi_nhan_so_hd(ma_hd);
+    if (ra) *ra = phieu;
+    if (dong_khong_hoan_kho) *dong_khong_hoan_kho = khong_hoan;
+    return TRA_OK;
+}
+
 // Thanh toán cả giỏ: được tất cả hoặc không gì (xem mô tả trong Shop.h)
 KetQuaThanhToan Shop::thanh_toan(const GioHang& gio, const string& ma_kh, const string& ma_nv,
                                  int ngay, int thang, int nam, HoaDon& ra, int* dong_loi) {
@@ -351,6 +414,8 @@ void Shop::clear() {
 // Đọc toàn bộ danh sách sản phẩm từ file item.txt
 bool Shop::doc_file(const string& duong_dan) {
     doanh_thu.doc_file();   // sổ doanh thu độc lập với item.txt nên luôn nạp
+    nhat_ky_tra.doc_file();
+    for (int i = 0; i < nhat_ky_tra.so_phieu(); i++) doanh_thu.ghi_nhan_so_hd(nhat_ky_tra.lay(i).ma_hd);   // mã HD đã trả không được cấp lại
     ifstream fin(duong_dan);
     if (!fin.is_open()) {
         cerr << "[Lỗi] Không thể mở file: " << duong_dan << endl;

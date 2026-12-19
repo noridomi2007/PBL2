@@ -100,7 +100,7 @@ float tag_auto(float x, float y, float h, const std::string &s, Color fg, Color 
 
 // icon vẽ bằng hình học (không phụ thuộc font)
 enum Icon { IC_SEARCH, IC_CART, IC_USER, IC_CLOSE, IC_CHECK, IC_LEFT, IC_RIGHT, IC_DOWN, IC_UP, IC_TRASH,
-            IC_PLUS, IC_MINUS, IC_EYE, IC_EYE_OFF, IC_FILTER, IC_BAG, IC_BOX, IC_CHART, IC_USERS, IC_TAG, IC_POS, IC_LOGOUT, IC_STORE, IC_LOCK };
+            IC_PLUS, IC_MINUS, IC_EYE, IC_EYE_OFF, IC_FILTER, IC_BAG, IC_BOX, IC_CHART, IC_USERS, IC_TAG, IC_POS, IC_LOGOUT, IC_STORE, IC_LOCK, IC_RETURN };
 void icon(Icon ic, float cx, float cy, float size, Color c, float thick = 2.0f);
 
 // ============================ WIDGET ============================

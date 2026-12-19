@@ -13,9 +13,15 @@ void App::ve_hd_modal() {
     if (khung_hop_thoai(r, 780, h, "Hóa đơn " + hd.ma_hd)) { modal = M_NONE; return; }
     float y = r.y + 82;
     Rectangle bn = { r.x + 28, y, r.width - 56, 44 };
-    rrect(bn, 12, OKBG);
-    icon(IC_CHECK, bn.x + 24, bn.y + 22, 18, Color{ 40, 130, 96, 255 }, 2.2f);
-    text_l(F.m15, "Thanh toán thành công", bn, Color{ 40, 130, 96, 255 }, 46);
+    if (hd_vua_tt) {
+        rrect(bn, 12, OKBG);
+        icon(IC_CHECK, bn.x + 24, bn.y + 22, 18, Color{ 40, 130, 96, 255 }, 2.2f);
+        text_l(F.m15, "Thanh toán thành công", bn, Color{ 40, 130, 96, 255 }, 46);
+    } else {
+        rrect(bn, 12, SKY50);
+        icon(IC_POS, bn.x + 24, bn.y + 22, 18, SKY600, 1.8f);
+        text_l(F.m15, "Hóa đơn đã thanh toán", bn, SKY600, 46);
+    }
     y += 60;
     std::string ten_kh = "";
     int ik = qk.tim_theo_ma(hd.ma_kh);
@@ -51,8 +57,74 @@ void App::ve_hd_modal() {
         if (button(Rectangle{ r.x + 28, by, 200, 46 }, "Xem đơn mua", BTN_PRIMARY, F.m15, true, 23)) { modal = M_NONE; tk_tab = 1; hd_mo = hd.ma_hd; doi_man(S_ACCOUNT); }
         if (button(Rectangle{ r.x + 244, by, 200, 46 }, "Tiếp tục mua sắm", BTN_OUTLINE, F.m15, true, 23)) { modal = M_NONE; xoa_loc(); doi_man(S_HOME); }
     } else {
+        // Chỉ nhân viên / admin được trả hàng (khách phải đến cửa hàng); hóa đơn đã trả rồi thì không còn trong sổ nên không hiện nút
+        bool con_trong_so = shop.lay_doanh_thu().dong_cua_hoa_don(hd.ma_hd) != nullptr;
+        if (con_trong_so && button(Rectangle{ r.x + 28, by, 170, 46 }, "Trả hàng", BTN_DANGER, F.m15, true, 23)) { f_ly_do_tra.clear(); modal = M_TRA_HANG; return; }
         if (button(Rectangle{ r.x + r.width - 168, by, 140, 46 }, "Đóng", BTN_PRIMARY, F.m15, true, 23)) modal = M_NONE;
     }
+}
+
+// ============================ TRẢ HÀNG: XÁC NHẬN ============================
+void App::ve_tra_hang_modal() {
+    if (role != R_STAFF && role != R_ADMIN) { modal = M_NONE; return; }          // khách không có quyền này
+    const HoaDon &hd = hd_cuoi;
+    if (!shop.lay_doanh_thu().dong_cua_hoa_don(hd.ma_hd)) { modal = M_NONE; return; }   // đã trả rồi
+    int n = hd.dong.size(), hien = n < 5 ? n : 5;
+    Rectangle r;
+    float h = 82 + 64 + 62 + 40 + hien * 34 + (n > hien ? 26 : 0) + 78 + 92 + 30 + 84;
+    if (khung_hop_thoai(r, 660, h, "Trả hàng " + hd.ma_hd)) { modal = M_INVOICE; return; }
+    float x = r.x + 28, w = r.width - 56, y = r.y + 82;
+
+    Rectangle bn = { x, y, w, 46 };
+    rrect(bn, 12, WARNBG);
+    icon(IC_RETURN, bn.x + 28, bn.y + 23, 20, WARNC, 2.0f);
+    text_l(F.m15, "Hóa đơn sẽ bị xóa khỏi lịch sử mua hàng, không hoàn tác được.", bn, Color{ 170, 100, 30, 255 }, 52);
+    y += 64;
+    std::string ten_kh;
+    int ik = qk.tim_theo_ma(hd.ma_kh);
+    if (ik != -1) ten_kh = qk.lay(ik).getTenKH();
+    text(F.r15, "Khách hàng", x, y, MUTED); text(F.m15, fit(F.m15, hd.ma_kh + (ten_kh.empty() ? "" : "  -  " + ten_kh), w - 130), x + 120, y, INK);
+    text(F.r15, "Ngày mua", x, y + 28, MUTED); text(F.m15, dinh_dang_ngay(hd.thoi_gian), x + 120, y + 28, INK);
+    y += 62;
+    hline(x, y, w);
+    y += 10;
+    for (int i = 0; i < hien; i++) {
+        const GiaoDich &g = hd.dong[i];
+        text(F.r15, fit(F.r15, g.ten, w * 0.6f), x + 4, y + 6, INK);
+        text(F.r13, g.color + " / " + g.size + "   x" + std::to_string(g.sl), x + 4, y + 25, MUTED);
+        text_r(F.m15, tien(g.thanh_tien()), Rectangle{ x, y + 4, w, 24 }, TEXT, 4);
+        y += 34;
+    }
+    if (n > hien) { text(F.r13, "... và " + std::to_string(n - hien) + " dòng hàng khác", x + 4, y + 2, MUTED); y += 26; }
+    y += 6;
+    hline(x, y, w);
+    y += 14;
+    text(F.m17, "Hoàn lại cho khách", x + 4, y + 4, INK);
+    text_r(F.b21, tien(hd.thanh_toan()), Rectangle{ x, y, w, 30 }, DANGER, 4);
+    y += 46;
+    text(F.r13, "Số lượng được cộng lại kho. Doanh thu và hạng thành viên của khách tự giảm theo. Có ghi nhật ký trả hàng.", x + 4, y, MUTED);
+    y += 30;
+    bool gui = field(f_ly_do_tra, Rectangle{ x, y, w, 46 }, F.r15);
+    y += 46;
+    float by = r.y + r.height - 70;
+    if (button(Rectangle{ x, by, 270, 48 }, "XÁC NHẬN TRẢ HÀNG", BTN_DANGER, F.m15, true, 24, 1.0f) || gui) {
+        PhieuTra phieu; int khong_hoan = 0;
+        KetQuaTraHang k = shop.tra_hang(hd.ma_hd, ma, f_ly_do_tra.utf8(), &phieu, &khong_hoan);
+        switch (k) {
+            case TRA_OK:
+                toast("Đã trả hàng " + hd.ma_hd + ": hoàn " + tien(phieu.tong_hoan()) + " cho khách.", TOAST_OK);
+                if (khong_hoan > 0) toast(std::to_string(khong_hoan) + " dòng hàng thuộc sản phẩm đã bị xóa nên chưa cộng lại kho được.", TOAST_ERR);
+                pos_dirty = true; kho_dirty = true; can_loc = true; chi_n = -1; hd_mo.clear();
+                modal = M_NONE;
+                break;
+            case TRA_KHONG_CO_HOA_DON: toast("Hóa đơn này không còn trong sổ (có thể đã được trả).", TOAST_ERR); modal = M_NONE; break;
+            case TRA_KY_TU_CAM: toast("Lý do không được chứa ký tự |.", TOAST_ERR); break;
+            case TRA_LY_DO_QUA_DAI: toast("Lý do quá dài (tối đa " + std::to_string(RONG_LY_DO) + " ký tự).", TOAST_ERR); break;
+            case TRA_THIEU_NGUOI_XU_LY: toast("Thiếu thông tin người xử lý.", TOAST_ERR); break;
+            default: toast("Không ghi được file, hóa đơn giữ nguyên như cũ. Thử lại sau.", TOAST_ERR); break;
+        }
+    }
+    if (button(Rectangle{ x + 286, by, 130, 48 }, "Quay lại", BTN_OUTLINE, F.m15, true, 24)) modal = M_INVOICE;
 }
 
 // ============================ CHỌN MÀU / SIZE (bán tại quầy) ============================
@@ -408,7 +480,7 @@ void App::ve_khach_info_modal() {
         Rectangle row = { x, y, w, 50 };
         bool hv = hover(row);
         rrect(row, 12, hv ? SKY100 : SKY50);
-        if (hv) { C.hand = true; if (C.pressed) { hd_cuoi = ds[i]; modal = M_INVOICE; return; } }
+        if (hv) { C.hand = true; if (C.pressed) { hd_cuoi = ds[i]; hd_vua_tt = false; modal = M_INVOICE; return; } }
         text_l(F.m15, ds[i].ma_hd, Rectangle{ row.x + 16, row.y, 110, 50 }, INK);
         text_l(F.r15, dinh_dang_ngay(ds[i].thoi_gian), Rectangle{ row.x + 140, row.y, 120, 50 }, TEXT);
         text_r(F.m15, tien(ds[i].thanh_toan()), row, SKY600, 16);

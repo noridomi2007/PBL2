@@ -71,6 +71,9 @@ private:
     HASHTABLE<long long> chi_tieu_kh;        // mã khách -> tổng chi tiêu
     HASHTABLE<long long> doanh_so_nv;        // mã nhân viên -> doanh số mọi thời gian
     HASHTABLE<long long> doanh_so_nv_ky;     // "mã_nv|kiểu kỳ|khóa kỳ" -> doanh số trong kỳ
+    long long so_hd_da_cap = 0;              // số hóa đơn LỚN NHẤT TỪNG được cấp (không giảm khi trả hàng) -> mã HD không bao giờ bị dùng lại
+    VECTOR<GiaoDich> ds_sao_luu;             // bản sao sổ ngay trước khi gỡ 1 hóa đơn, để hoàn tác nếu bước sau của trả hàng thất bại
+    bool co_sao_luu = false;
 
     void lap_chi_muc(int vi_tri);            // đưa dòng thứ vi_tri vào các chỉ mục
     void xay_lai_chi_muc();
@@ -85,6 +88,14 @@ public:
     int  so_giao_dich() const { return ds.size(); }
     const GiaoDich &lay(int i) const { return ds[i]; }
     string ma_hd_tiep_theo() const;                           // HD000001, HD000002...
+
+    // ---- TRẢ HÀNG: gỡ nguyên 1 hóa đơn khỏi sổ ----
+    // Doanh thu, chi tiêu của khách (hạng thành viên), doanh số nhân viên, số "đã bán"... đều tính từ sổ nên TỰ giảm theo.
+    // go_hoa_don: gỡ các dòng của hóa đơn, ghi lại file (lỗi ghi thì RAM giữ nguyên, trả false). Các dòng đã gỡ nằm ở `da_go`.
+    bool go_hoa_don(const string &ma_hd, VECTOR<GiaoDich> &da_go);
+    void hoan_tac_go();                                       // trả lại như trước go_hoa_don (dùng khi bước sau thất bại)
+    void chot_go() { ds_sao_luu.clear(); co_sao_luu = false; }// trả hàng đã xong hẳn, bỏ bản sao
+    void ghi_nhan_so_hd(const string &ma_hd);                 // báo mã hóa đơn đã từng dùng (đọc từ nhật ký trả hàng) để không cấp lại
 
     // Tra hóa đơn bằng bảng băm (nullptr nếu không có). Dùng qua lay_hoa_don() / ds_hoa_don_cua_khach() trong Hoadon.h
     const VECTOR<int>    *dong_cua_hoa_don(const string &ma_hd) const { return chi_muc_hd.find(ma_hd); }

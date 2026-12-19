@@ -205,6 +205,13 @@ void icon(Icon ic, float cx, float cy, float size, Color c, float t) {
             rrect_line(Rectangle{ cx - 0.3f * s, cy - 0.04f * s, 0.6f * s, 0.46f * s }, 4, t, c);
             DrawRing(Vector2{ cx, cy - 0.04f * s }, 0.18f * s - t / 2, 0.18f * s + t / 2, 180, 360, 14, c);
             break;
+        case IC_RETURN:   // mũi tên quay ngược: đi sang trái rồi cong xuống (trả hàng)
+            day(cx + 0.38f * s, cy + 0.26f * s, cx + 0.38f * s, cy - 0.12f * s, t, c);
+            day(cx + 0.38f * s, cy - 0.12f * s, cx - 0.30f * s, cy - 0.12f * s, t, c);
+            day(cx - 0.30f * s, cy - 0.12f * s, cx - 0.08f * s, cy - 0.34f * s, t, c);
+            day(cx - 0.30f * s, cy - 0.12f * s, cx - 0.08f * s, cy + 0.10f * s, t, c);
+            day(cx + 0.38f * s, cy + 0.26f * s, cx + 0.04f * s, cy + 0.26f * s, t, c);
+            break;
     }
 }
 

@@ -86,7 +86,7 @@ void DoanhThu::lap_chi_muc(int vi_tri) {
     if (cac_dong.empty() && !g.ma_kh.empty()) hd_cua_khach[g.ma_kh].push_front(g.ma_hd);  // lần đầu thấy hóa đơn này: chèn ĐẦU danh sách liên kết
     cac_dong.push_back(vi_tri);
     if (g.ma_hd.size() > 2 && g.ma_hd.compare(0, 2, "HD") == 0) {
-        try { so_hd_lon_nhat = max(so_hd_lon_nhat, stoll(g.ma_hd.substr(2))); } catch (...) {}
+        try { so_hd_lon_nhat = max(so_hd_lon_nhat, stoll(g.ma_hd.substr(2))); so_hd_da_cap = max(so_hd_da_cap, so_hd_lon_nhat); } catch (...) {}
     }
 }
 
@@ -97,13 +97,15 @@ void DoanhThu::xay_lai_chi_muc() {
     chi_tieu_kh.clear(); 
     doanh_so_nv.clear(); 
     doanh_so_nv_ky.clear();
-    so_hd_lon_nhat = 0;
+    so_hd_lon_nhat = 0;     // (so_hd_da_cap KHÔNG reset: số hóa đơn đã cấp không bao giờ lùi lại)
     for (int i = 0; i < ds.size(); i++) lap_chi_muc(i);
 }
 
 bool DoanhThu::doc_file(const string &duong_dan) {
     file = duong_dan;
     ds.clear();
+    so_hd_da_cap = 0;
+    chot_go();
     xay_lai_chi_muc();
 
     ifstream fin(duong_dan);
@@ -192,8 +194,48 @@ bool DoanhThu::them_nhieu(const VECTOR<GiaoDich> &dong) {
 
 string DoanhThu::ma_hd_tiep_theo() const {
     char buf[24];
-    snprintf(buf, sizeof(buf), "HD%06lld", so_hd_lon_nhat + 1);
+    snprintf(buf, sizeof(buf), "HD%06lld", max(so_hd_lon_nhat, so_hd_da_cap) + 1);
     return buf;
+}
+
+// ---------- TRẢ HÀNG ----------
+void DoanhThu::ghi_nhan_so_hd(const string &ma_hd) {
+    if (ma_hd.size() > 2 && ma_hd.compare(0, 2, "HD") == 0) {
+        try { so_hd_da_cap = max(so_hd_da_cap, stoll(ma_hd.substr(2))); } catch (...) {}
+    }
+}
+
+bool DoanhThu::go_hoa_don(const string &ma_hd, VECTOR<GiaoDich> &da_go) {
+    da_go.clear();
+    if (ma_hd.empty()) return false;
+    const VECTOR<int> *vt = chi_muc_hd.find(ma_hd);
+    if (!vt || vt->empty()) return false;
+
+    ds_sao_luu = ds;                  // nhớ nguyên trạng để hoàn tác được
+    co_sao_luu = true;
+    VECTOR<GiaoDich> con_lai;
+    for (int i = 0; i < ds.size(); i++) {
+        if (ds[i].ma_hd == ma_hd) da_go.push_back(ds[i]);
+        else con_lai.push_back(ds[i]);
+    }
+    ds = con_lai;
+    xay_lai_chi_muc();
+    if (!chuan_hoa_file()) {          // ghi file lỗi: trả sổ về như cũ
+        ds = ds_sao_luu;
+        xay_lai_chi_muc();
+        chot_go();
+        da_go.clear();
+        return false;
+    }
+    return true;
+}
+
+void DoanhThu::hoan_tac_go() {
+    if (!co_sao_luu) return;
+    ds = ds_sao_luu;
+    chot_go();
+    xay_lai_chi_muc();
+    chuan_hoa_file();
 }
 
 // ---------- THỐNG KÊ ----------

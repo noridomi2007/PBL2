@@ -1,11 +1,6 @@
 #ifndef LIST_H
 #define LIST_H
 
-// Danh sách liên kết ĐÔI tự cài đặt: mỗi nút giữ giá trị + con trỏ prev / next.
-// head và tail cho push/pop ở HAI đầu đều O(1); chèn/xóa giữa chừng chỉ đổi con trỏ, không dồn phần tử.
-// operator[] vẫn dùng được nhưng là O(n) vì phải đi từ đầu/cuối/vị trí vừa truy cập (nút gần nhất).
-// Có "con trỏ nhớ" (cur) nên duyệt tuần tự for (i = 0..size) vẫn gần O(1) mỗi bước.
-// Muốn duyệt đúng kiểu danh sách liên kết thì dùng range-for:  for (auto &x : ds) { ... }
 template <typename T>
 class LIST {
 private:

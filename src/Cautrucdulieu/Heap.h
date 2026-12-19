@@ -2,9 +2,6 @@
 #define HEAP_H
 
 #include "Vector.h"
-
-// Max-heap tự viết: phần tử "ưu tiên cao nhất" luôn nằm ở gốc.
-// hon(x, y) trả true nếu x phải đứng TRƯỚC y (ví dụ doanh thu của x lớn hơn y).
 template <typename T>
 class HEAP {
 private:

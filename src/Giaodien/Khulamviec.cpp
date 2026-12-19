@@ -14,10 +14,12 @@ std::vector<NavItem> App::menu_lam_viec() const {
         m.push_back({ S_POS, "Bán tại quầy", IC_POS });
         m.push_back({ S_PRODUCTS, "Sản phẩm & kho", IC_BOX });
         m.push_back({ S_CUSTOMERS, "Khách hàng", IC_USERS });
+        m.push_back({ S_RETURNS, "Trả hàng", IC_RETURN });
         m.push_back({ S_STAFFS, "Nhân viên", IC_TAG });
     } else {
         m.push_back({ S_POS, "Bán tại quầy", IC_POS });
         m.push_back({ S_CUSTOMERS, "Khách hàng", IC_USERS });
+        m.push_back({ S_RETURNS, "Trả hàng", IC_RETURN });
         m.push_back({ S_STOCK, "Tồn kho (chỉ xem)", IC_BOX });
         m.push_back({ S_MYSALES, "Doanh số của tôi", IC_CHART });
     }
@@ -33,6 +35,7 @@ std::string App::tieu_de_man() const {
         case S_CUSTOMERS: return "Khách hàng";
         case S_STAFFS: return "Nhân viên";
         case S_MYSALES: return "Doanh số của tôi";
+        case S_RETURNS: return "Trả hàng";
         case S_MATKHAU_NV: return "Đổi mật khẩu";
         default: return "";
     }
@@ -55,6 +58,7 @@ void App::ve_khu_lam_viec() {
         case S_STOCK: ve_kho(view, false); break;
         case S_PRODUCTS: ve_kho(view, true); break;
         case S_MYSALES: ve_doanh_so_cua_toi(view); break;
+        case S_RETURNS: ve_tra_hang(view); break;
         case S_STAFFS: ve_nhan_vien(view); break;
         case S_REVENUE: ve_doanh_thu(view); break;
         case S_MATKHAU_NV: ve_mat_khau_nv(view); break;
@@ -264,7 +268,7 @@ void App::ve_pos(Rectangle view) {
         else {
             int dl = -1; HoaDon hd;
             KetQuaThanhToan r = shop.thanh_toan(gio_pos, qk.lay(pos_kh).getMaKH(), ma, d, m, yy, hd, &dl);
-            if (r == TT_OK) { hd_cuoi = hd; gio_pos.lam_rong(); pos_dirty = true; kho_dirty = true; can_loc = true; modal = M_INVOICE; }
+            if (r == TT_OK) { hd_cuoi = hd; gio_pos.lam_rong(); pos_dirty = true; kho_dirty = true; can_loc = true; hd_vua_tt = true; modal = M_INVOICE; }
             else if (r == TT_NGAY_SAI) toast("Ngày bán không có thật hoặc sau ngày hôm nay.", TOAST_ERR);
             else if (r == TT_THIEU_HANG) toast("Không đủ hàng ở dòng " + std::to_string(dl + 1) + " của đơn.", TOAST_ERR);
             else toast("Không thanh toán được (mã lỗi " + std::to_string((int)r) + ").", TOAST_ERR);
@@ -442,7 +446,7 @@ void App::ve_doanh_so_cua_toi(Rectangle view) {
         Rectangle r = { x, y, w, 64 };
         bool hv = hover(r);
         panel(r, 14);
-        if (hv) { C.hand = true; rrect_line(r, 14, 1.5f, SKY300); if (C.pressed) { hd_cuoi = hd; modal = M_INVOICE; } }
+        if (hv) { C.hand = true; rrect_line(r, 14, 1.5f, SKY300); if (C.pressed) { hd_cuoi = hd; hd_vua_tt = false; modal = M_INVOICE; } }
         text_l(F.m15, hd.ma_hd, Rectangle{ r.x + 22, r.y, 120, 64 }, INK);
         text_l(F.r15, dinh_dang_ngay(hd.thoi_gian), Rectangle{ r.x + 150, r.y, 120, 64 }, TEXT);
         text_l(F.r15, "Khách " + hd.ma_kh + "   -   " + std::to_string(hd.dong.size()) + " dòng", Rectangle{ r.x + 290, r.y, 300, 64 }, MUTED);
@@ -488,6 +492,70 @@ void App::ve_nhan_vien(Rectangle view) {
             if (!qn.doi_vai_tro(n.getMaNV(), ad ? VAI_TRO_NHAN_VIEN : VAI_TRO_ADMIN)) toast("Không thực hiện được (không thể hạ admin cuối cùng).", TOAST_ERR);
         }
         y += 130;
+    }
+    cao_nd = y + 40 - (view.y - cuon);
+}
+
+// ============================ TRẢ HÀNG (nhân viên + admin) ============================
+// Khách KHÔNG tự trả được: phải đến cửa hàng, nhân viên / admin tra hóa đơn rồi mới xác nhận trả.
+void App::ve_tra_hang(Rectangle view) {
+    float x = view.x + 32, w = view.width - 64, y = view.y - cuon + 28;
+    const NhatKyTraHang &nk = shop.lay_nhat_ky_tra();
+
+    // ---- khung tìm hóa đơn ----
+    Rectangle kt = { x, y, w, 168 };
+    panel(kt, 20);
+    text(F.s22, "Tìm hóa đơn cần trả", kt.x + 28, kt.y + 22, INK);
+    bool tim = field(f_tra_ma, Rectangle{ kt.x + 28, kt.y + 70, fminf(420.0f, w - 220), 48 });
+    if (button(Rectangle{ kt.x + 28 + fminf(420.0f, w - 220) + 14, kt.y + 70, 140, 48 }, "Tìm hóa đơn", BTN_PRIMARY, F.m15, true, 24) || tim) {
+        std::string ma_hd = f_tra_ma.utf8();
+        for (char &c : ma_hd) c = (char)toupper((unsigned char)c);
+        HoaDon hd = lay_hoa_don(shop.lay_doanh_thu(), cat_khoang_trang(ma_hd));
+        if (hd.ma_hd.empty()) toast("Không có hóa đơn " + cat_khoang_trang(ma_hd) + " (sai mã, hoặc đã được trả rồi).", TOAST_ERR);
+        else { hd_cuoi = hd; hd_vua_tt = false; modal = M_INVOICE; }
+    }
+    text(F.r13, "Hoặc vào mục Khách hàng, bấm vào khách, chọn đơn trong lịch sử mua hàng, rồi bấm \"Trả hàng\" trong hóa đơn.", kt.x + 28, kt.y + 130, MUTED);
+    y += 168 + 26;
+
+    // ---- nhắc cách hoạt động ----
+    Rectangle ghi = { x, y, w, 70 };
+    rrect(ghi, 16, SKY50);
+    icon(IC_RETURN, ghi.x + 36, ghi.y + 35, 26, SKY600, 2.0f);
+    text_wrap(F.r13, "Khi trả hàng: hóa đơn bị xóa khỏi lịch sử mua của khách, doanh thu và hạng thành viên giảm tương ứng, số lượng được cộng lại kho "
+                     "đúng màu / size. Mọi thao tác được ghi vào Data/trahang.txt (ai xử lý, lúc nào, lý do).",
+              ghi.x + 70, ghi.y + 12, ghi.width - 96, TEXT, 3, 19);
+    y += 70 + 26;
+
+    // ---- lịch sử trả hàng, mới nhất trước ----
+    text(F.s22, "Lịch sử trả hàng", x, y, INK);
+    text_r(F.r15, std::to_string(nk.so_phieu()) + " phiếu", Rectangle{ x, y + 4, w, 24 }, MUTED, 0);
+    y += 48;
+    if (nk.so_phieu() == 0) {
+        Rectangle e = { x, y, w, 130 };
+        panel(e, 18);
+        text_c(F.r15, "Chưa có hóa đơn nào được trả.", e, MUTED);
+        y += 130;
+    }
+    for (int i = nk.so_phieu() - 1; i >= 0; i--) {
+        const PhieuTra &p = nk.lay(i);
+        Rectangle r = { x, y, w, 108 };
+        if (r.y + r.height >= view.y && r.y <= C.sh) {
+            panel(r, 16);
+            int ik = qk.tim_theo_ma(p.ma_kh), in_ = qn.tim_theo_ma(p.ma_nv);
+            std::string ten_kh = ik >= 0 ? qk.lay(ik).getTenKH() : "(khách đã xóa)";
+            std::string ten_nv = in_ >= 0 ? qn.lay(in_).getTenNV() : p.ma_nv;
+            text(F.b17, p.ma_hd, r.x + 24, r.y + 18, INK);
+            tag_auto(r.x + 24 + tw(F.b17, p.ma_hd) + 12, r.y + 18, 24, "Đã trả", DANGER, DANGBG, F.m13);
+            text(F.r13, "Mua ngày " + dinh_dang_ngay(p.thoi_gian_mua()) + "   -   trả ngày " + dinh_dang_ngay(p.thoi_gian_tra), r.x + 24, r.y + 48, MUTED);
+            text(F.r15, "Khách: " + fit(F.r15, ten_kh, w * 0.3f) + " (" + p.ma_kh + ")", r.x + 24, r.y + 70, TEXT);
+            float cx = r.x + w * 0.42f;
+            text(F.r13, "Xử lý bởi", cx, r.y + 20, MUTED);
+            text(F.m15, fit(F.m15, ten_nv, w * 0.2f), cx, r.y + 40, INK);
+            text(F.r13, "Lý do: " + (p.ly_do.empty() ? std::string("(không ghi)") : fit(F.r13, p.ly_do, w * 0.3f)), cx, r.y + 72, TEXT);
+            text_r(F.b21, "-" + tien(p.tong_hoan()), Rectangle{ r.x, r.y + 18, r.width - 24, 28 }, DANGER, 0);
+            text_r(F.r13, std::to_string(p.tong_so_luong()) + " sản phẩm, " + std::to_string(p.dong.size()) + " dòng hàng", Rectangle{ r.x, r.y + 52, r.width - 24, 20 }, MUTED, 0);
+        }
+        y += 120;
     }
     cao_nd = y + 40 - (view.y - cuon);
 }

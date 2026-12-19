@@ -6,6 +6,7 @@
 #include <string>
 #include "../Doanhthu/Doanhthu.h"
 #include "../Hoadon/Hoadon.h"
+#include "../Trahang/Trahang.h"
 using namespace std;
 
 // Kết quả của Shop::thanh_toan()
@@ -31,11 +32,22 @@ enum KetQuaKho {
     KHO_THIEU_THONG_TIN, KHO_KY_TU_CAM, KHO_QUA_DAI, KHO_LOI_GHI_FILE
 };
 
+// Kết quả của Shop::tra_hang()
+enum KetQuaTraHang {
+    TRA_OK,
+    TRA_KHONG_CO_HOA_DON,       // mã hóa đơn không có (hoặc đã được trả rồi)
+    TRA_THIEU_NGUOI_XU_LY,      // bắt buộc có mã nhân viên / admin xử lý
+    TRA_KY_TU_CAM,
+    TRA_LY_DO_QUA_DAI,
+    TRA_LOI_GHI_FILE            // không ghi được file -> mọi thứ đã hoàn về như trước khi trả
+};
+
 class Shop {
 private:
     VECTOR<product*> ds; // Danh sách quản lý toàn bộ con trỏ sản phẩm đa hình
     string file_hien_tai = "Data/item.txt"; // file đang dùng (do doc_file ghi nhớ), ban() tự lưu vào đây
     DoanhThu doanh_thu;
+    NhatKyTraHang nhat_ky_tra;     // các hóa đơn đã trả (file riêng, không tính vào doanh thu)
 public:
     // Constructors & Destructor
     Shop();
@@ -53,6 +65,15 @@ public:
     int  size() const;                      // Số lượng sản phẩm hiện có trong kho
     product* take(int i) const;             // Lấy con trỏ sản phẩm thứ i
     const DoanhThu& lay_doanh_thu() const { return doanh_thu; }
+    const NhatKyTraHang& lay_nhat_ky_tra() const { return nhat_ky_tra; }
+
+    // TRẢ HÀNG (chỉ nhân viên / admin gọi, khách không có quyền): trả NGUYÊN 1 hóa đơn, đưa mọi thứ về như chưa mua.
+    //   1. gỡ hóa đơn khỏi sổ doanh thu -> doanh thu, chi tiêu + hạng thành viên của khách, doanh số nhân viên tự giảm theo
+    //   2. cộng lại kho đúng màu / size (sản phẩm đã bị xóa khỏi kho thì không cộng được, đếm vào *dong_khong_hoan_kho)
+    //   3. ghi các dòng đã gỡ sang Data/trahang.txt kèm người xử lý, lý do, giờ trả
+    // Được tất cả hoặc không gì: bước nào lỗi thì các bước trước được hoàn lại. Mã hóa đơn đã trả không bị cấp lại.
+    KetQuaTraHang tra_hang(const string& ma_hd, const string& ma_nv_xu_ly, const string& ly_do,
+                           PhieuTra* ra = nullptr, int* dong_khong_hoan_kho = nullptr);
     // THANH TOÁN: cổng DUY NHẤT để bán hàng. Nhận cả giỏ, được TẤT CẢ hoặc KHÔNG GÌ:
     //   1. kiểm tra mọi dòng đủ hàng (chưa trừ gì)   2. tính giảm giá theo HẠNG của khách (hạng tính từ sổ doanh thu)
     //   3. trừ kho, ghi item.txt (lỗi -> hoàn kho)   4. ghi cả hóa đơn vào sổ doanh thu (lỗi -> hoàn kho, lưu lại item.txt)

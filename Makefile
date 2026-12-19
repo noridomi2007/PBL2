@@ -11,6 +11,7 @@ LOI_SRC = $(wildcard src/Item/*.cpp) \
           $(wildcard src/Hoadon/*.cpp) \
           $(wildcard src/Bosuutap/*.cpp) \
           $(wildcard src/Boloc/*.cpp) \
+          $(wildcard src/Trahang/*.cpp) \
           $(wildcard src/Dialog/*.cpp)
 
 SRC = $(LOI_SRC) \

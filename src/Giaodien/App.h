@@ -17,14 +17,14 @@
 enum Screen {
     S_LOGIN, S_REGISTER,
     S_HOME, S_DETAIL, S_CART, S_ACCOUNT,                   // khách
-    S_POS, S_CUSTOMERS, S_STOCK, S_MYSALES,                // nhân viên (+ admin)
+    S_POS, S_CUSTOMERS, S_STOCK, S_MYSALES, S_RETURNS,     // nhân viên (+ admin); S_RETURNS = trả hàng
     S_REVENUE, S_PRODUCTS, S_STAFFS,                       // chỉ admin
     S_MATKHAU_NV                                           // đổi mật khẩu (nhân viên + admin)
 };
 enum Role { R_GUEST, R_CUSTOMER, R_STAFF, R_ADMIN };
 enum Modal {
     M_NONE, M_INVOICE, M_NEED_LOGIN, M_PICK_VARIANT, M_ADD_PRODUCT, M_STOCK_IN, M_EDIT_PRODUCT, M_DELETE_PRODUCT,
-    M_NEW_CUSTOMER, M_NEW_STAFF, M_CUSTOMER_INFO, M_CONFIRM_LOGOUT
+    M_NEW_CUSTOMER, M_NEW_STAFF, M_CUSTOMER_INFO, M_CONFIRM_LOGOUT, M_TRA_HANG
 };
 enum ChartMode { CH_BAR, CH_PIE };
 
@@ -112,6 +112,7 @@ private:
     void ve_khach_hang(Rectangle vung);
     void ve_kho(Rectangle vung, bool admin);
     void ve_doanh_so_cua_toi(Rectangle vung);
+    void ve_tra_hang(Rectangle vung);                        // trang "Trả hàng": tìm hóa đơn + lịch sử đã trả
     void ve_nhan_vien(Rectangle vung);
     void ve_doanh_thu(Rectangle vung);
     void ve_mat_khau_nv(Rectangle vung);
@@ -152,6 +153,9 @@ private:
 
     // khách hàng / nhân viên
     ui::Field f_kh_tim;
+    // trả hàng (chỉ nhân viên / admin)
+    ui::Field f_ly_do_tra, f_tra_ma;
+    bool hd_vua_tt = false;                                  // hóa đơn đang xem vừa thanh toán xong (khác với xem lại hóa đơn cũ)
     std::string kh_xem;                                      // mã khách đang xem chi tiết
     ui::Field f_nk_ten, f_nk_sdt, f_nk_mail, f_nk_dc, f_nk_mk;    // đăng ký khách ở quầy
     ui::Field f_nv_ten, f_nv_sdt;                            // tạo nhân viên
@@ -177,6 +181,7 @@ private:
     void ve_khach_moi_modal();
     void ve_nv_moi_modal();
     void ve_khach_info_modal();
+    void ve_tra_hang_modal();                                // xác nhận trả hàng 1 hóa đơn
     void ve_can_dang_nhap();
 
 };

@@ -57,6 +57,8 @@ App::App() {
     f_nk_mk = Field(FK_PASSWORD, 25, "Mật khẩu (trống = dùng số điện thoại)");
     f_nv_ten = Field(FK_TEXT, RONG_NV_TEN, "Họ và tên nhân viên");
     f_nv_sdt = Field(FK_PHONE, 10, "Số điện thoại");
+    f_ly_do_tra = Field(FK_TEXT, RONG_LY_DO, "Lý do trả hàng (không bắt buộc)");
+    f_tra_ma = Field(FK_TEXT, 8, "Nhập mã hóa đơn, vd: HD000012");
     f_dt_ngay = Field(FK_DATE, 8, "dd/mm/yyyy");
     f_dt_ngay.set_today();
     dt_khoa = khoa_ky_hien_tai(dt_ky);
@@ -142,6 +144,7 @@ void App::ve_hop_thoai() {
         case M_NEW_CUSTOMER: ve_khach_moi_modal(); break;
         case M_NEW_STAFF: ve_nv_moi_modal(); break;
         case M_CUSTOMER_INFO: ve_khach_info_modal(); break;
+        case M_TRA_HANG: ve_tra_hang_modal(); break;
         default: modal = M_NONE; break;
     }
 }

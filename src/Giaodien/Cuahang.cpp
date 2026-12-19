@@ -738,6 +738,7 @@ void App::dat_hang() {
         hd_cuoi = hd;
         gio.lam_rong();
         can_loc = true;
+        hd_vua_tt = true;
         modal = M_INVOICE;
         return;
     }
