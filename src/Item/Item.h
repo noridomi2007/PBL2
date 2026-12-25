@@ -14,11 +14,11 @@ const int RONG_ID         = 12;
 const int RONG_TEN        = 64;
 const int RONG_HANG       = 16;
 const int RONG_KIEU       = 28;
-const int RONG_MAU        = 16;
+const int RONG_MAU        = 32;
 const int RONG_GIA        = 11;
 const int RONG_SL         = 5;
 const int RONG_SIZE       = 8;
-const int RONG_CHAT_LIEU  = 16;
+const int RONG_CHAT_LIEU  = 32;
 const int RONG_KICH_THUOC = 11;
 const int RONG_SUBTYPE    = 14;
 // Forward declaration

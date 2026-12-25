@@ -4,9 +4,9 @@
 const HangTV BANG_HANG[] = {
     // tên          ngưỡng       %   giá_min  giá_max
     {"Đồng",              0,      0,   0,   0},
-    {"Bạc",         2000000,      5,   0,   0},
-    {"Vàng",        5000000,     10,   0,   0},
-    {"Kim cương",  10000000,     30,   0,   0},
+    {"Bạc",         5000000,      10,   0,   0},
+    {"Vàng",        20000000,     15,   0,   0},
+    {"Kim cương",  50000000,     25,   0,   0},
 };
 const int SO_HANG_TV = sizeof(BANG_HANG) / sizeof(BANG_HANG[0]);
 

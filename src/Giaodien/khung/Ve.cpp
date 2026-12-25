@@ -368,9 +368,26 @@ static void che_goc(Rectangle r, float rad, Color nen) {
     DrawRing(Vector2{ r.x + rad, r.y + r.height - rad }, rad, ro, 90, 180, 12, nen);
 }
 
+// Ảnh ĐỨNG hoặc gần vuông: phủ kín khung, cắt phần thừa ở rìa (đẹp, không có viền trống).
+// Ảnh NGANG (rộng hơn khung hơn 25%): hiện NGUYÊN cả ảnh, nằm giữa khung, chừa nền xanh nhạt phía trên và dưới,
+// không cắt mất chi tiết nào. Mọi chỗ hiện ảnh sản phẩm trong app đều đi qua hàm này.
 void ve_anh(const Texture2D &t, Rectangle dst, float bo_goc, Color nen, float zoom) {
     float ta = (float)t.width / t.height, da = dst.width / dst.height;
-    float sw, sh;
+
+    if (ta > da * 1.25f) {                                   // ---- ảnh ngang: hiện nguyên ảnh ----
+        rrect(dst, bo_goc, SKY50);                           // nền khung (cũng là phần bo góc)
+        float w = dst.width, h = w / ta;                     // vừa khít chiều ngang
+        Rectangle r = { dst.x, dst.y + (dst.height - h) / 2, w, h };
+        if (zoom != 1.0f) {                                  // hiệu ứng phóng nhẹ khi rê chuột
+            r = Rectangle{ r.x - r.width * (zoom - 1) / 2, r.y - r.height * (zoom - 1) / 2, r.width * zoom, r.height * zoom };
+        }
+        push_clip(dst);
+        DrawTexturePro(t, Rectangle{ 0, 0, (float)t.width, (float)t.height }, r, Vector2{ 0, 0 }, 0, WHITE);
+        pop_clip();
+        return;
+    }
+
+    float sw, sh;                                            // ---- ảnh đứng / vuông: phủ kín, cắt giữa ----
     if (ta > da) { sh = (float)t.height; sw = sh * da; } else { sw = (float)t.width; sh = sw / da; }
     sw /= zoom; sh /= zoom;
     Rectangle src = { (t.width - sw) / 2, (t.height - sh) / 2, sw, sh };

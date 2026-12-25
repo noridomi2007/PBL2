@@ -180,7 +180,7 @@ void App::ve_chon_bien_the() {
 void App::mo_them_sp() {
     ap_hang = 0; ap_kieu = 0; ap_rows = 1; ap_anh.clear(); md_cuon = 0;
     f_ap_hang_khac.clear(); f_ap_kich_thuoc.clear(); f_ap_ten.clear(); f_ap_kieu_ct.clear(); f_ap_gia.clear(); f_ap_chat_lieu.clear(); f_ap_bst.clear();
-    for (int i = 0; i < 6; i++) { f_ap_mau[i].clear(); f_ap_size[i].clear(); f_ap_sl[i].clear(); }
+    for (int i = 0; i < 50; i++) { f_ap_mau[i].clear(); f_ap_size[i].clear(); f_ap_sl[i].clear(); }
     modal = M_ADD_PRODUCT;
 }
 
@@ -283,7 +283,7 @@ void App::ve_them_sp_modal() {
         field(f_ap_sl[i], Rectangle{ x + w * 0.68f + 20, y, w * 0.32f - 20, 42 }, F.r15);
         y += 50;
     }
-    if (ap_rows < 6 && button(Rectangle{ x, y, 150, 36 }, "+ Thêm dòng", BTN_SOFT, F.m13, true, 18)) ap_rows++;
+    if (ap_rows < 50 && button(Rectangle{ x, y, 150, 36 }, "+ Thêm dòng", BTN_SOFT, F.m13, true, 18)) ap_rows++;
     y += 52;
     text(F.m13, "ẢNH SẢN PHẨM (TỐI ĐA " + std::to_string(MAX_ANH_MOI_SP) + ", ÍT NHẤT 1)", x, y, MUTED, 1.4f); y += 24;
     if (button(Rectangle{ x, y, 170, 42 }, "Chọn ảnh...", BTN_OUTLINE, F.m15, true, 21)) {

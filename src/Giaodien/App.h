@@ -144,7 +144,7 @@ private:
     // thêm sản phẩm
     int ap_hang = 0, ap_kieu = 0;
     ui::Field f_ap_hang_khac, f_ap_ten, f_ap_kieu_ct, f_ap_gia, f_ap_chat_lieu, f_ap_bst, f_ap_kich_thuoc;
-    ui::Field f_ap_mau[6], f_ap_size[6], f_ap_sl[6];
+    ui::Field f_ap_mau[50], f_ap_size[50], f_ap_sl[50];
     std::vector<std::string> ap_anh;
     int ap_rows = 1;
     float md_cuon = 0, md_cao = 0;

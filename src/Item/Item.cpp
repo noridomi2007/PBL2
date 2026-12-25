@@ -110,13 +110,9 @@ const hang_sp_entry DS_HANG_SP[] = {
     {"Louis Vuitton", "LV"}, 
     {"Nike",          "NK"},
     {"Adidas",        "AD"},
-    {"Levi's",        "LE"},
-    {"Gucci",         "GC"},
     {"Zara",          "ZR"},
     {"Uniqlo",        "UQ"},
     {"Puma",          "PM"},
-    {"Dior",          "DR"},
-    {"Chanel",        "CH"},
 };
 const int SO_HANG_SP = sizeof(DS_HANG_SP) / sizeof(DS_HANG_SP[0]);
 
