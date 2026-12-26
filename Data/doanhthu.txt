@@ -1,0 +1,5 @@
+| Time       | idsp      | name                                                             | Color                            | Size     | Số lượng | Đơn giá     | idHĐ     | maKH     | maNV     | giảm giá    |
+| 1798261200 | SPNK0002M | Mũ len Jordan Peak                                               | Đen                              | Freesize | 1     | 399000      | HD000001 | KH0001   |          | 0           |
+| 1798261200 | SPUQ0003Q | Quần Easy Vải Jersey                                             | Be                               | XL       | 1     | 439000      | HD000002 | KH0001   |          | 0           |
+| 1798261200 | SPAD0001A | Áo Cardigan Top Jersey                                           | Trắng                            | XL       | 1     | 799000      | HD000003 | KH0001   |          | 0           |
+| 1798261200 | SPAD0004G | Giày Duramo SL                                                   | Đen                              | 43       | 1     | 1799000     | HD000004 | KH0001   |          | 0           |
